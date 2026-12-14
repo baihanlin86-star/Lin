@@ -4,13 +4,262 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>我的待辦清單</title>
-  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* ---------- 基本設定 ---------- */
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --text: #1f2328;
+      --text-muted: #656d76;
+      --border: #d0d7de;
+      --accent: #1f883d;
+      --accent-hover: #1a7f37;
+      --danger: #cf222e;
+      color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #161b22;
+      --surface: #0d1117;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --border: #30363d;
+      --accent: #3fb950;
+      --accent-hover: #56d364;
+      --danger: #f85149;
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      min-height: 100vh;
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* ---------- 版面容器 ---------- */
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .theme-toggle {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* ---------- 新增表單 ---------- */
+    .todo-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .todo-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .todo-input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .btn-add {
+      padding: 10px 18px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-add:hover {
+      background: var(--accent-hover);
+    }
+
+    /* ---------- 篩選按鈕 ---------- */
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin: -8px 0 16px;
+    }
+
+    .filter-button {
+      flex: 1;
+      padding: 8px 10px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .filter-button:hover {
+      border-color: var(--accent);
+    }
+
+    .filter-button.active {
+      color: #fff;
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* ---------- 清單 ---------- */
+    .todo-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .todo-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    .todo-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    /* 已完成的樣式:刪除線與淡化 */
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .btn-delete {
+      flex-shrink: 0;
+      padding: 4px 8px;
+      font-size: 1rem;
+      line-height: 1;
+      color: var(--danger);
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-delete:hover {
+      background: rgba(207, 34, 46, 0.1);
+    }
+
+    /* ---------- 空狀態與頁尾 ---------- */
+    .empty-state {
+      margin: 16px 0 0;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .app-footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    /* ---------- 無障礙 ---------- */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ---------- 小螢幕微調 ---------- */
+    @media (max-width: 420px) {
+      .app {
+        padding: 16px;
+      }
+
+      .todo-form {
+        flex-direction: column;
+      }
+
+      .app-header {
+        align-items: flex-start;
+      }
+    }
+  </style>
 </head>
 <body>
   <main class="app">
-    <h1>📝 我的待辦清單</h1>
+    <header class="app-header">
+      <h1>📝 我的待辦清單</h1>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切換深色模式">
+        <span id="theme-icon" aria-hidden="true">🌙</span>
+        <span id="theme-text">深色模式</span>
+      </button>
+    </header>
 
-    <!-- 新增待辦的表單 -->
     <form id="todo-form" class="todo-form" autocomplete="off">
       <label class="sr-only" for="todo-input">待辦事項內容</label>
       <input
@@ -24,10 +273,13 @@
       <button type="submit" class="btn-add">新增</button>
     </form>
 
-    <!-- 待辦清單本體,內容由 app.js 動態產生 -->
-    <ul id="todo-list" class="todo-list" aria-live="polite"></ul>
+    <div class="filters" role="group" aria-label="篩選待辦事項">
+      <button type="button" class="filter-button active" data-filter="all" aria-pressed="true">全部</button>
+      <button type="button" class="filter-button" data-filter="active" aria-pressed="false">未完成</button>
+      <button type="button" class="filter-button" data-filter="completed" aria-pressed="false">已完成</button>
+    </div>
 
-    <!-- 清單為空時顯示的提示 -->
+    <ul id="todo-list" class="todo-list" aria-live="polite"></ul>
     <p id="empty-state" class="empty-state" hidden>還沒有任何待辦事項,新增一個吧!</p>
 
     <footer class="app-footer">
@@ -35,6 +287,184 @@
     </footer>
   </main>
 
-  <script src="app.js"></script>
+  <script>
+    // ===== 我的待辦清單 =====
+    // 純前端實作,資料只保存在目前頁面記憶體中。
+
+    // 取得畫面上會用到的元素
+    const form = document.getElementById('todo-form');
+    const input = document.getElementById('todo-input');
+    const list = document.getElementById('todo-list');
+    const emptyState = document.getElementById('empty-state');
+    const remainingCount = document.getElementById('remaining-count');
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const themeText = document.getElementById('theme-text');
+    const filterButtons = Array.from(document.querySelectorAll('.filter-button'));
+
+    // 所有待辦事項都放在這個陣列裡
+    let todos = [];
+    let currentFilter = 'all';
+
+    // ---------- 深色模式 ----------
+
+    /** 依照作業系統設定套用初始主題 */
+    function getInitialTheme() {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    /** 套用主題並同步切換按鈕上的圖示與文字 */
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const isDark = theme === 'dark';
+
+      themeIcon.textContent = isDark ? '☀️' : '🌙';
+      themeText.textContent = isDark ? '淺色模式' : '深色模式';
+      themeToggle.setAttribute('aria-label', isDark ? '切換為淺色模式' : '切換為深色模式');
+    }
+
+    applyTheme(getInitialTheme());
+
+    // 作業系統主題變更時同步更新
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+      applyTheme(event.matches ? 'dark' : 'light');
+    });
+
+    // 手動切換目前頁面的主題
+    themeToggle.addEventListener('click', () => {
+      const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(nextTheme);
+    });
+
+    // ---------- 畫面繪製 ----------
+
+    /** 依照目前篩選條件重新畫出清單 */
+    function render() {
+      list.replaceChildren();
+
+      const visibleTodos = todos.filter((todo) => {
+        if (currentFilter === 'active') return !todo.completed;
+        if (currentFilter === 'completed') return todo.completed;
+        return true;
+      });
+
+      visibleTodos.forEach((todo) => {
+        const item = document.createElement('li');
+        item.className = todo.completed ? 'todo-item completed' : 'todo-item';
+        item.dataset.id = todo.id;
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = todo.completed;
+        checkbox.setAttribute('aria-label', `標記「${todo.text}」為完成`);
+
+        const text = document.createElement('span');
+        text.className = 'todo-text';
+        text.textContent = todo.text;
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'btn-delete';
+        deleteButton.textContent = '✕';
+        deleteButton.setAttribute('aria-label', `刪除「${todo.text}」`);
+
+        item.append(checkbox, text, deleteButton);
+        list.append(item);
+      });
+
+      // 依照目前篩選條件顯示對應的空清單提示
+      if (visibleTodos.length === 0) {
+        if (currentFilter === 'active') {
+          emptyState.textContent = '沒有未完成的待辦事項!';
+        } else if (currentFilter === 'completed') {
+          emptyState.textContent = '沒有已完成的待辦事項!';
+        } else {
+          emptyState.textContent = '還沒有任何待辦事項,新增一個吧!';
+        }
+        emptyState.hidden = false;
+      } else {
+        emptyState.hidden = true;
+      }
+
+      const remaining = todos.filter((todo) => !todo.completed).length;
+      remainingCount.textContent = `未完成:${remaining} 項`;
+    }
+
+    // ---------- 操作行為 ----------
+
+    /** 產生一組不會重複的 id */
+    function createId() {
+      return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    /** 新增一筆待辦 */
+    function addTodo(text) {
+      todos.push({
+        id: createId(),
+        text,
+        completed: false,
+      });
+      render();
+    }
+
+    /** 切換某一筆待辦的完成狀態 */
+    function toggleTodo(id) {
+      todos = todos.map((todo) =>
+        todo.id === id ? { ...todo, completed: !todo.completed } : todo
+      );
+      render();
+    }
+
+    /** 刪除某一筆待辦 */
+    function deleteTodo(id) {
+      todos = todos.filter((todo) => todo.id !== id);
+      render();
+    }
+
+    // ---------- 事件綁定 ----------
+
+    // 送出表單 = 新增待辦
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      const text = input.value.trim();
+      if (!text) return;
+
+      addTodo(text);
+      input.value = '';
+      input.focus();
+    });
+
+    // 用事件委派處理清單內的勾選與刪除
+    list.addEventListener('click', (event) => {
+      const item = event.target.closest('.todo-item');
+      if (!item) return;
+
+      const id = item.dataset.id;
+
+      if (event.target.matches('input[type="checkbox"]')) {
+        toggleTodo(id);
+      } else if (event.target.matches('.btn-delete')) {
+        deleteTodo(id);
+      }
+    });
+
+    // 切換篩選條件並更新目前選中的按鈕樣式
+    filterButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        currentFilter = button.dataset.filter;
+
+        filterButtons.forEach((filterButton) => {
+          const isActive = filterButton === button;
+          filterButton.classList.toggle('active', isActive);
+          filterButton.setAttribute('aria-pressed', String(isActive));
+        });
+
+        render();
+      });
+    });
+
+    render();
+  </script>
 </body>
 </html>
