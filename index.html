@@ -280,7 +280,7 @@
     </div>
 
     <ul id="todo-list" class="todo-list" aria-live="polite"></ul>
-    <p id="empty-state" class="empty-state" hidden>還沒有任何待辦事項,新增一個吧!</p>
+    <p id="empty-state" class="empty-state" role="status" hidden>還沒有任何待辦事項,新增一個吧!</p>
 
     <footer class="app-footer">
       <span id="remaining-count">未完成:0 項</span>
@@ -377,7 +377,7 @@
         if (currentFilter === 'active') {
           emptyState.textContent = '沒有未完成的待辦事項!';
         } else if (currentFilter === 'completed') {
-          emptyState.textContent = '沒有已完成的待辦事項!';
+          emptyState.textContent = '目前沒有已完成的事項。項目不會被刪除，只是被篩選條件過濾掉了。';
         } else {
           emptyState.textContent = '還沒有任何待辦事項,新增一個吧!';
         }
