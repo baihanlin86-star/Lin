@@ -216,9 +216,33 @@
       margin-top: 20px;
       padding-top: 16px;
       border-top: 1px solid var(--border);
-      text-align: center;
       font-size: 0.9rem;
       color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .clear-completed-button {
+      padding: 8px 10px;
+      color: var(--danger);
+      background: var(--surface);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .clear-completed-button:hover:not(:disabled) {
+      color: var(--surface);
+      background: var(--danger);
+    }
+
+    .clear-completed-button:disabled {
+      color: var(--text-muted);
+      border-color: var(--border);
+      cursor: not-allowed;
+      opacity: 0.65;
     }
 
     /* ---------- 無障礙 ---------- */
@@ -284,12 +308,21 @@
 
     <footer class="app-footer">
       <span id="remaining-count">未完成:0 項</span>
+      <button
+        id="clear-completed"
+        class="clear-completed-button"
+        type="button"
+        aria-label="清除所有已完成的待辦事項"
+        disabled
+      >
+        清除已完成
+      </button>
     </footer>
   </main>
 
   <script>
     // ===== 我的待辦清單 =====
-    // 純前端實作,資料只保存在目前頁面記憶體中。
+    // 純前端實作,資料會儲存在瀏覽器的 localStorage。
 
     // 取得畫面上會用到的元素
     const form = document.getElementById('todo-form');
@@ -297,14 +330,42 @@
     const list = document.getElementById('todo-list');
     const emptyState = document.getElementById('empty-state');
     const remainingCount = document.getElementById('remaining-count');
+    const clearCompletedButton = document.getElementById('clear-completed');
     const themeToggle = document.getElementById('theme-toggle');
     const themeIcon = document.getElementById('theme-icon');
     const themeText = document.getElementById('theme-text');
     const filterButtons = Array.from(document.querySelectorAll('.filter-button'));
 
     // 所有待辦事項都放在這個陣列裡
-    let todos = [];
+    const storageKey = 'todo-app-items';
+    let todos = loadTodos();
     let currentFilter = 'all';
+
+    /** 從瀏覽器儲存區載入待辦事項 */
+    function loadTodos() {
+      try {
+        const storedTodos = JSON.parse(localStorage.getItem(storageKey));
+        if (!Array.isArray(storedTodos)) return [];
+
+        return storedTodos.filter((todo) =>
+          todo &&
+          typeof todo.id === 'string' &&
+          typeof todo.text === 'string' &&
+          typeof todo.completed === 'boolean'
+        );
+      } catch (error) {
+        return [];
+      }
+    }
+
+    /** 將目前待辦事項儲存到瀏覽器 */
+    function saveTodos() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(todos));
+      } catch (error) {
+        // 儲存失敗時仍讓目前頁面的操作正常運作
+      }
+    }
 
     // ---------- 深色模式 ----------
 
@@ -388,6 +449,9 @@
 
       const remaining = todos.filter((todo) => !todo.completed).length;
       remainingCount.textContent = `未完成:${remaining} 項`;
+
+      const completedCount = todos.filter((todo) => todo.completed).length;
+      clearCompletedButton.disabled = completedCount === 0;
     }
 
     // ---------- 操作行為 ----------
@@ -404,6 +468,7 @@
         text,
         completed: false,
       });
+      saveTodos();
       render();
     }
 
@@ -412,12 +477,27 @@
       todos = todos.map((todo) =>
         todo.id === id ? { ...todo, completed: !todo.completed } : todo
       );
+      saveTodos();
       render();
     }
 
     /** 刪除某一筆待辦 */
     function deleteTodo(id) {
       todos = todos.filter((todo) => todo.id !== id);
+      saveTodos();
+      render();
+    }
+
+    /** 清除所有已完成的待辦事項 */
+    function clearCompletedTodos() {
+      const completedCount = todos.filter((todo) => todo.completed).length;
+      if (completedCount === 0) return;
+
+      const isConfirmed = window.confirm(`確定要清除全部 ${completedCount} 筆已完成的事項嗎?`);
+      if (!isConfirmed) return;
+
+      todos = todos.filter((todo) => !todo.completed);
+      saveTodos();
       render();
     }
 
@@ -463,6 +543,8 @@
         render();
       });
     });
+
+    clearCompletedButton.addEventListener('click', clearCompletedTodos);
 
     render();
   </script>
